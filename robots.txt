@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gamesbyarsh.alertcreek8192.chatgpt.site/sitemap.xml

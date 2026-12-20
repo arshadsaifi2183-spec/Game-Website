@@ -1,0 +1,35 @@
+.game-banner{background:#103340;height:clamp(220px,24vw,290px)}
+.game-banner>img{position:absolute;right:0;top:0;width:66%;object-position:50% 12%}
+.game-banner:after{background:linear-gradient(90deg,#103340 34%,#103340c9 40%,transparent 60%)}
+.game-banner h1{font-size:clamp(36px,5vw,60px)}
+.game-banner p{color:#ffda79;font-weight:600}
+.game-launch>img{object-position:50% 96%;opacity:.58}
+.game-launch>span{font-size:14px;text-shadow:0 1px 4px #000;background:#071925cf;border-radius:18px;padding:5px 12px}
+.play-button{display:inline-block;text-decoration:none}
+.launch-tools,.devlog-panel p{font-size:15px}
+.upcoming{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;background:radial-gradient(ellipse at center top,#305e76,#102d3d);color:white;font-size:clamp(17px,2vw,22px);min-height:150px}
+.upcoming img{object-fit:cover;object-position:center top;border-radius:50%;border:3px solid #fff;background:#e2f6ff}
+.garage p{font-size:16px;line-height:1.65}
+#sheru-player{position:fixed;inset:0;width:100%;height:100%;height:100dvh;background:#091a23;z-index:2147483647;overscroll-behavior:none}
+#sheru-player iframe{width:100%;height:100%;display:block;border:0}
+#sheru-tools{position:absolute;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:5px}
+#sheru-tools button{display:flex;align-items:center;justify-content:center;min-width:38px;min-height:36px;background:#0c1c30df;color:white;border:1px solid #ffffff70;border-radius:10px;cursor:pointer;font:600 14px system-ui;padding:5px 10px}
+#sheru-tools button[hidden]{display:none}
+#sheru-tools button:focus-visible,#sheru-tools button:hover{background:#263e58;outline:2px solid white}
+#sheru-tools .expand{font-size:22px;line-height:1}
+@media(max-width:750px){
+ .game-banner>div{padding:20px}
+ .game-banner>img{width:68%}
+ .game-banner:after{background:linear-gradient(90deg,#103340 32%,#103340b0 43%,transparent 70%)}
+ .game-banner h1{font-size:clamp(27px,5.4vw,40px)}
+ .game-banner p{font-size:13px;letter-spacing:3px}
+}
+@media(max-width:520px){
+ .game-banner>img{width:100%;object-position:50% 8%}
+ .game-banner:after{background:linear-gradient(0deg,#061a28f5 0%,#061a2880 27%,transparent 55%)}
+ .game-banner>div{justify-content:flex-end;padding:14px 18px}
+ .game-banner h1{margin:0 0 4px;font-size:32px}
+ .banner-label{display:none}
+ .game-launch>span{font-size:12px}
+ .sidebar-contact a{overflow-wrap:anywhere}
+}
