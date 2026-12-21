@@ -7,7 +7,7 @@
   };
   const enabled = () => preference() !== 'off';
 
-  // No ad requests on game load. Removing the overlay destroys the entire ad document.
+  // The game requests a separate document only while the respawn overlay is visible.
   if (tag.hasAttribute('data-respawn-only')) {
     window.showRespawnUnits = host => {
       if (!enabled() || !host.isConnected || host.children.length) return;
@@ -15,7 +15,7 @@
       view.title = 'Advertisement';
       view.width = '100%';
       view.height = '100%';
-      view.src = 'respawn-ads.html';
+      view.src = 'respawn-ads.html?v=3';
       host.classList.add('with-ads');
       host.append(view);
     };
@@ -28,8 +28,10 @@
   const preview = document.body.classList.contains('detail-page');
   const initial = preference();
   const player = () => document.querySelector('#sheru-player,#fullscreen-player');
+  const starting = isBreak && window.frameElement?.closest('#load,#loading-overlay');
   if (isBreak) {
-    if (!window.frameElement?.closest('#sheru-respawn')) return;
+    if (!starting && !window.frameElement?.closest('#sheru-respawn')) return;
+    if (starting && (!starting.getClientRects().length || starting.classList.contains('hidden'))) return;
   } else {
     if (!area || !settings) return;
     settings.hidden = false;
@@ -60,6 +62,7 @@
   }
   if (!enabled() || (!isBreak && player())) return;
   area.hidden = false;
+  const leaderboard = 'https://bauval.org/22/9cfd8de50dc2760169d46c4dba6757c7';
   const rail = 'https://bauval.org/22/505228e0c06fe3ed6aeb7bec7f867d5d';
   const bottom = 'https://bauval.org/22/8afe38214b977e7fb2f9638ff0a3b7f6';
   const native = 'https://bauval.org/21/8b7a410f78dc8de94964516c57eddc1b';
@@ -76,7 +79,7 @@
   }
   window.addEventListener('error', e => {
     const src = e.target?.src;
-    if ([rail,bottom,native,social,pop].includes(src)) {
+    if ([leaderboard,rail,bottom,native,social,pop].includes(src)) {
       console.warn('Ad script could not load:', src.split('/').slice(0,4).join('/'));
     }
   }, true);
@@ -91,9 +94,13 @@
       '<script data-cfasync="false" src="' + url + '"><\/script></div>');
   }
   if (isBreak) {
+    if (innerWidth >= 320 && innerHeight >= 70) banner('top',leaderboard,320,50);
+    if (starting) return;
     attach(social, document.body);
-    if (innerWidth >= 468) banner('bottom',bottom,468,60);
-    else if (innerHeight >= 320) banner('rail',rail,160,300);
+    // Keep the old break banner only if it fits below the 320x50.
+    const spare = innerHeight - (innerWidth >= 320 ? 78 : 0);
+    if (innerWidth >= 468 && spare >= 80) banner('bottom',bottom,468,60);
+    else if (innerWidth >= 160 && spare >= 320) banner('rail',rail,160,300);
     return;
   }
 
@@ -111,6 +118,30 @@
     attach(social,document.body);
     if (initial !== 'display') attach(pop,document.head);
   }
-  banner('rail',rail,160,300);
+  if (document.documentElement.clientWidth >= 320) banner('top',leaderboard,320,50);
+
+  // Each paid 160x300 slot needs a distinct publisher code. Until assigned,
+  // the two extra positions carry first-party artwork with no ad requests.
+  const sidebar = [rail, null, null];
+  const catalog = [
+    ['sheru-bhai.html', 'sheru-jack-pursuit.webp', 'Sheru Bhai', 'City chase'],
+    ['chhota-bheem.html', 'bheem-logo.png', 'Chhota Bheem', 'Adventure'],
+    ['tatya-vichhu.html', 'tatya-vichhu-horror.webp', 'Tatya Vichhu', 'Survival horror']
+  ].filter(([link]) => !location.pathname.endsWith('/' + link) &&
+     !location.pathname.endsWith('/' + link.slice(0,-5)));
+  const used = new Set();
+  document.write('<div class="left-stack">');
+  for (const url of sidebar) {
+    if (url && !used.has(url)) {
+      used.add(url);
+      banner('rail', url, 160, 300);
+    } else if (catalog.length) {
+      const [link, art, title, genre] = catalog.shift();
+      document.write('<a class="house-spot" href="' + link + '"><img src="' + art +
+        '" width="160" height="300" alt="" loading="lazy"><span class="house-copy"><small>' +
+        genre + '</small><strong>' + title + '</strong><span>Play now →</span></span></a>');
+    }
+  }
+  document.write('</div>');
   if (document.documentElement.clientWidth >= 492) banner('bottom',bottom,468,60);
 })();

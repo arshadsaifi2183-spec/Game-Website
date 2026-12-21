@@ -167,7 +167,20 @@ body.touch.cartMounted #eb{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 </head>
 <body>
 <div id="festivalTitle"></div><button id="festivalSkip">Skip dance</button><div id="lookpad"></div>
-<div id="load"><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
+<div id="load"><script>
+(() => {
+  const host=document.currentScript.parentElement;
+  if (innerWidth < 320 || innerHeight < 200) return;
+  try { if (localStorage.getItem('arsh.ads.v1')==='off') return; } catch {}
+  const ad=document.createElement('iframe');
+  ad.title='Advertisement';
+  ad.className='startup-banner';
+  ad.src='respawn-ads.html?v=3';
+  ad.width=320; ad.height=70;
+  ad.style.cssText='position:absolute;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);border:0;display:block;width:320px;height:70px';
+  host.append(ad);
+})();
+</script><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
 <canvas id="mm" width="180" height="180"></canvas>
 <div id="cartPad" role="group" aria-label="Bullock cart controls">
  <div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div>
@@ -4501,6 +4514,7 @@ function clipOf(fbx,name){const c=fbx.animations[0].clone();c.name=name;c.tracks
   actions.idle=mixer.clipAction(clipOf(idle,'idle'));
   actions.run=mixer.clipAction(clipOf(run,'run'));
   play('idle',0);
+  $('load').querySelector('.startup-banner')?.remove();
   $('load').style.display='none';
  }catch(err){console.error(err);$('load').innerHTML='<div>Could not load the character.</div><div style="font-size:13px;opacity:.8">'+err.message+'</div>';}
 })();
