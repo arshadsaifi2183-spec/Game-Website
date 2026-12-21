@@ -418,6 +418,8 @@ body #fireKey{z-index:23;border-color:#ffe0ae;background:#81382077}
 
 </style>
   
+<link rel="stylesheet" href="respawn.css">
+<script defer src="ad-units.js" data-respawn-only></script>
 </head>
 <body>
   <div id="game-container">
@@ -29382,7 +29384,11 @@ class ThirdPersonController {
     this.camera.lookAt(focus);
     const curtain = document.getElementById('crash-fade');
     curtain.style.opacity = String(THREE.MathUtils.smoothstep(t,.85,2.6));
-    if (t >= 2.8) {
+    if (t >= 2.8) this.finishWreck();
+  }
+
+  finishWreck() {
+      const car = this.car;
       this.fadeInRemaining = 1.15;
       this.minPitch = -.12; car.restore(); this._exitCar();
       this.character.group.position.set(0,this.mansion.getGroundHeightAt(0,48,0),48);
@@ -29390,7 +29396,6 @@ class ThirdPersonController {
       this.currentSpeed=0; this.isGrounded=true; this.crashTime=0;
       this.resetCameraBehindCharacter();
       this.onShowToast?.('Respawned outside the mansion');
-    }
   }
 
   update(dt) {
@@ -30942,6 +30947,7 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
   function releaseFire(){keyHeld=false;firePointer=null;tap=false;}
   c.releaseVehicleFire=releaseFire;
   window.addEventListener('keydown',e=>{
+    if(inBreak){e.stopImmediatePropagation();return;}
     if(!bay.open&&(e.code==='Escape'||e.code==='KeyP')){
       e.preventDefault();e.stopImmediatePropagation();
       if(!e.repeat)togglePause();
@@ -31502,7 +31508,7 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
     if(hp===0){
       stopInput();
       if(c.isDriving)st.wreck=true;
-      else{down=2.1;toast('Knocked out',1400);}
+      else{down=5;}
     }
   }
   function hurtJack(amount,origin,force=0,rammed=false){
@@ -31875,20 +31881,56 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
       pin.style.transform='translate('+((1+x/edge)*innerWidth/2-10)+'px,'+((1+y/edge)*innerHeight/2-14)+'px) rotate('+angle+'rad)';
     }
   }
-  let wasWreck=false;
+  let inBreak=false;
+  function startBreak(){
+    if(inBreak)return;
+    inBreak=true;
+    const wreck=st.wreck;
+    hp=0;down=5;
+    stopInput();
+    if(document.pointerLockElement)document.exitPointerLock?.();
+    audio.paused=true;
+    if(audio.ctx)audio.ctx.suspend().catch(()=>{});
+    const overlay=document.createElement('div');
+    overlay.id='sheru-respawn';
+    overlay.innerHTML='<div class="break-info" role="status"><strong></strong><span>Returning to the mansion in <b>5</b>s</span><div class="break-track"><i></i></div></div><div class="break-ads"></div>';
+    overlay.querySelector('strong').textContent=wreck?'Vehicle destroyed':'Knocked out';
+    const left=overlay.querySelector('b');
+    const host=overlay.querySelector('.break-ads');
+    document.body.append(overlay);
+    const start=performance.now();
+    const tick=setInterval(()=>{
+      const remaining=5000-(performance.now()-start);
+      if(remaining<=0)finish();else left.textContent=String(Math.ceil(remaining/1000));
+    },150);
+    const timer=setTimeout(finish,5000);
+    function finish(){
+      if(!inBreak)return;
+      clearTimeout(timer);clearInterval(tick);
+      overlay.remove();
+      try{
+        if(wreck)c.finishWreck();
+        stopInput();
+        respawn();
+        c.fadeInRemaining=0;
+        $('crash-fade').style.opacity='0';
+        red=0;hud();
+      }finally{
+        down=0;inBreak=false;
+        audio.paused=false;
+        if(audio.ctx)audio.ctx.resume().catch(()=>{});
+        window.focus();
+      }
+    }
+    try{window.showRespawnUnits?.(host)}catch{}
+  }
+
   function update(dt){
     // Keep fractional time while firing. Idle time never builds up into a burst.
     cool=cool>0 ? cool-dt : 0;
     shield=Math.max(0,shield-dt);red=Math.max(0,red-2*dt);
-    if(st.wreck&&!wasWreck){
-      hp=0;stopInput();blast(center(car.group.position),0xff9822,8,115,'player',false);
-    }
-    if(wasWreck&&!st.wreck)respawn();
-    wasWreck=st.wreck;
-    if(down>0){
-      down-=dt;$('crash-fade').style.opacity=String(clamp(2.1-down,0,1));
-      if(down<=0)respawn();
-    }else if(!st.wreck){
+    if(st.wreck || down>0){ startBreak(); return; }
+    if(!st.wreck){
       chase(dt);
       if(!canArm())releaseFire();
       if(canFire()&&(tap||keyHeld||firePointer!==null)&&cool<=1e-7)shoot();
@@ -31897,6 +31939,7 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
       discharge();
       updateShots(dt);
     }
+    if(st.wreck || down>0){ startBreak(); return; }
     animateImpacts(dt);
     buildings.update(dt);updateSky(dt);updatePorts(dt);updateFX(dt);hud();
   }
@@ -31919,7 +31962,7 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
   $('guideButton').onclick=()=>showPanel($('guidePanel').hidden);
 
   function togglePause(){
-    if(bay.open)return;
+    if(inBreak||bay.open)return;
     stopInput();
     if(pause.open){
       settings.apply(selectedQuality,selectedStyle);
@@ -31946,7 +31989,7 @@ function createBattle(scene,camera,c,combat,car,city,mansion,jack,audio,toast,se
   pause.oncancel=e=>{e.preventDefault();togglePause();};
   $('pauseKey').hidden=false;
   return {update,hurtPlayer,blast,jack,syncMarks:buildings.syncVisibility,
-    get paused(){return bay.open||pause.open;},get down(){return down>0;}};
+    get paused(){return inBreak||bay.open||pause.open;},get down(){return down>0;}};
 
 }
 
@@ -32272,6 +32315,7 @@ async function initGame() {
       car.group.visible ? car : null
     );
     battle.update(dt);
+    if(battle.paused)return;
     combat.updateVFX(dt);
     environment.updateForCharacter(
       character.group.position,
