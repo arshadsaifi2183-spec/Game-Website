@@ -120,28 +120,11 @@
   }
   if (document.documentElement.clientWidth >= 320) banner('top',leaderboard,320,50);
 
-  // Each paid 160x300 slot needs a distinct publisher code. Until assigned,
-  // the two extra positions carry first-party artwork with no ad requests.
-  const sidebar = [rail, null, null];
-  const catalog = [
-    ['sheru-bhai.html', 'sheru-jack-pursuit.webp', 'Sheru Bhai', 'City chase'],
-    ['chhota-bheem.html', 'bheem-logo.png', 'Chhota Bheem', 'Adventure'],
-    ['tatya-vichhu.html', 'tatya-vichhu-horror.webp', 'Tatya Vichhu', 'Survival horror']
-  ].filter(([link]) => !location.pathname.endsWith('/' + link) &&
-     !location.pathname.endsWith('/' + link.slice(0,-5)));
-  const used = new Set();
-  document.write('<div class="left-stack">');
-  for (const url of sidebar) {
-    if (url && !used.has(url)) {
-      used.add(url);
-      banner('rail', url, 160, 300);
-    } else if (catalog.length) {
-      const [link, art, title, genre] = catalog.shift();
-      document.write('<a class="house-spot" href="' + link + '"><img src="' + art +
-        '" width="160" height="300" alt="" loading="lazy"><span class="house-copy"><small>' +
-        genre + '</small><strong>' + title + '</strong><span>Play now →</span></span></a>');
-    }
-  }
+  // Three visible 160x300 placements. Keep the URLs individually configurable
+  // so distinct publisher keys can be assigned without changing the layout.
+  const sidebar = [rail, rail, rail];
+  document.write('<div class="left-stack" aria-label="Sidebar advertisements">');
+  for (const url of sidebar) banner('rail', url, 160, 300);
   document.write('</div>');
   if (document.documentElement.clientWidth >= 492) banner('bottom',bottom,468,60);
 })();
