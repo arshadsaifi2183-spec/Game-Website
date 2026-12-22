@@ -4,11 +4,5 @@
 .break-track{border-radius:99px;background:#ffffff30;width:min(78vw,360px);height:6px;overflow:hidden}
 .break-track i{display:block;height:100%;background:#ffca56;transform-origin:left;animation:arsh-load 5s linear both}
 @keyframes arsh-load{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.break-ads{display:none}.break-ads.with-ads{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:100%;height:clamp(180px,50vh,300px);overflow:hidden}
-.break-ads iframe{border:none;display:block;flex:none}.break-label{color:#c0d4e9;font-size:11px;line-height:20px;letter-spacing:.08em;text-transform:uppercase}
-.break-ads .ad-social{position:absolute;inset:0 0 80px;height:calc(100% - 80px);width:100%}
-@media(max-width:483px){.break-ads.with-ads{height:min(65vh,480px)}.break-ads .ad-social{height:calc(100% - 320px);bottom:320px}}
-@media(max-height:480px) and (min-width:484px){#sheru-respawn{justify-content:flex-end;gap:6px}.break-ads.with-ads{height:calc(100dvh - 134px)}.break-info{gap:4px}}
-@media(prefers-reduced-motion:reduce){.break-track i{animation:none}}
-
-@media(max-width:483px) and (max-height:510px){.break-ads.with-ads{height:calc(100dvh - 100px)}.break-info strong{font-size:18px}.break-info{gap:2px;font-size:14px}#sheru-respawn{gap:5px;padding:5px 0}}
+@media(prefers-reduced-motion:reduce){.break-track i{animation-timing-function:steps(5,end)}}
+@media(max-height:320px){.break-info strong{font-size:20px}.break-info{gap:5px;font-size:14px}}
