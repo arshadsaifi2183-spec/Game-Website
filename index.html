@@ -4,6 +4,103 @@
   <meta charset="UTF-8">
   <meta name="monetag" content="3348c51fc7d7f5826058d3fa57c3235e">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script>
+(() => {
+  if (new URLSearchParams(location.search).get('adcheck') !== '1') return;
+  const labels = {'12548100':'OnClick','12548124':'In-Page Push','12548107':'Push','12548213':'Vignette'};
+  const results = new Map();
+  let box;
+  function report() {
+    if (!box) return;
+    const lines = ['Monetag script check · Loading a script does not confirm an impression.'];
+    for (const [id,name] of Object.entries(labels)) {
+      const script = document.querySelector('script[data-zone="'+id+'"],script[src*="?z='+id+'"]');
+      lines.push(name+' '+id+' — '+(results.get(id) || (script ? 'pending' : 'skipped or already used')));
+    }
+    box.textContent = lines.join('\n');
+  }
+  function observe(e) {
+    const s = e.target;
+    if (s.tagName !== 'SCRIPT' || !s.src) return;
+    const id = s.dataset.zone || new URL(s.src).searchParams.get('z');
+    if (labels[id]) { results.set(id, e.type === 'load' ? 'loaded' : 'failed or blocked'); report(); }
+  }
+  // Register on each script before its load/error event is dispatched.
+  const watched = new WeakSet();
+  function watchScripts() {
+    for (const s of document.scripts) {
+      if (!s.src || watched.has(s)) continue;
+      watched.add(s);
+      s.addEventListener('load', observe, {once:true});
+      s.addEventListener('error', observe, {once:true});
+    }
+  }
+  const tracker = new MutationObserver(watchScripts);
+  tracker.observe(document.documentElement, {childList:true, subtree:true});
+  document.addEventListener('DOMContentLoaded', () => { watchScripts(); tracker.disconnect(); });
+  document.addEventListener('DOMContentLoaded', () => {
+    box = document.createElement('aside');
+    box.setAttribute('aria-label','Ad diagnostics');
+    box.style.cssText='white-space:pre-wrap;padding:16px;font:14px/1.7 system-ui;background:#142f37;color:white';
+    document.body.prepend(box);
+    report();
+  });
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const key = 'gba.firstCard.12548100';
+  let used = true;
+  try { used = sessionStorage.getItem(key) === '1'; } catch {}
+  const armed = !used && /^https?:$/.test(location.protocol);
+  let pending;
+  const hideNote = () => document.querySelector('.sponsor-note')?.remove();
+  if (!armed) document.addEventListener('DOMContentLoaded', hideNote);
+  window.addEventListener('pagehide', () => clearTimeout(pending));
+  window.addEventListener('pageshow', () => { if (used) hideNote(); });
+
+  // Keep the original links in the main document. Never wait for an ad
+  // before following one. If a later listener cancels the default action,
+  // recover the original destination after that event finishes.
+  const primaryCard = e => e.isTrusted && !e.metaKey && !e.ctrlKey &&
+    !e.shiftKey && !e.altKey && !(e.button > 0) &&
+    e.target.closest?.('#games a.catalog-card[href]');
+  function guard(e) {
+    const link = primaryCard(e);
+    const eligible = armed && !used && link;
+    if (e.type === 'click' && link) {
+      const destination = link.href;
+      if (new URL(destination).origin !== location.origin) return;
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        if (e.defaultPrevented || link.href !== destination || !link.isConnected)
+          location.assign(destination);
+      }, 0);
+      if (eligible) {
+        used = true;
+        try { sessionStorage.setItem(key, '1'); } catch {}
+      }
+    }
+    // OnClick listens across the document. Keep native navigation outside
+    // the catalog independent, and leave third-party UI controls alone.
+    if (armed && !eligible && (e.target === document.body || e.target === document.documentElement ||
+      e.target.closest?.('body > .hero,body > #main,body > footer,body > .skip'))) {
+      e.stopImmediatePropagation();
+    }
+  }
+  window.addEventListener('click', guard, {capture:true, passive:true});
+  if (!armed) return;
+  for (const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend']) {
+    window.addEventListener(type, guard, {capture:true, passive:true});
+  }
+  (function(s){s.dataset.zone='12548100',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
+})();
+</script>
+<script>(function(s){s.dataset.zone='12548124',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+<script>(function(s){s.dataset.zone='12548213',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+<script src="https://5gvci.com/act/files/tag.min.js?z=12548107" data-cfasync="false" async></script>
+
   <meta name="theme-color" content="#090e1a">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23090e1a%27/%3E%3Ctext x=%2732%27 y=%2747%27 text-anchor=%27middle%27 font-size=%2741%27%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">
   <title>Games BY ARSH | My Games</title>
@@ -11,10 +108,6 @@
   <link rel="stylesheet" href="site.css?v=3">
 <link rel="canonical" href="https://gamesbyarsh.alertcreek8192.chatgpt.site/">
 
-
-
-
-<script defer src="publisher.js?v=1" data-surface="catalog"></script>
 </head>
 <body class="catalog-page"><a class="skip" href="#main">Skip to content</a><section class="hero"><a class="follow" href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">＋ Follow Games BY ARSH</a><div class="hero-inner"><p class="little-label">SMALL STUDIO. BIG IDEAS.</p><h1 class="wordmark" aria-label="Games BY ARSH"><span class="red-word"><span class="snow-g">G<span class="cap" aria-hidden="true"></span><span class="nose" aria-hidden="true"></span><span class="scarf" aria-hidden="true"></span></span>AMES</span> <span class="white-word">BY ARSH</span></h1><p class="tagline">Play all Games here</p><nav class="mini-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#games">Games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span></div></section><main id="main" class="catalog container"><nav class="creator-links" aria-label="Creator links"><a href="about.html">♙ Games BY ARSH</a><a href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">▶︎ YouTube</a><span>Made by Arsh. Played by you.</span></nav><p class="sponsor-note" style="font-size:13px;line-height:1.4;margin:0 0 16px;color:#476b69">The first game you select may open a sponsored tab.</p><section id="games" aria-label="Games collection"><div class="game-grid">
 <a class="catalog-card" href="sheru-bhai.html"><div class="card-art"><img src="sheru-jack-pursuit.webp" alt="Sheru Bhai and Jack beside a golden sports car" width="1254" height="1254" fetchpriority="high" style="object-position:center 35%"><span class="card-pill">PLAY NOW</span><span class="play-circle" aria-hidden="true">▶︎</span></div><h2>Sheru Bhai — Jack’s Pursuit</h2><p>Race through the city in a gold supercar, take to the skies and face Jack.</p><p class="genre">Action · Driving</p><span class="platform">▣ Browser game <span aria-hidden="true">↗</span></span></a>
