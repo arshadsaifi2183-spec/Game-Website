@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Advertisement | Games BY ARSH</title>
+<style>
+html,body{height:100%;margin:0;background:transparent;color:#d6e4ea;font:600 14px system-ui}
+header{text-align:center;padding:12px 0;letter-spacing:.04em}
+</style>
+<script>
+(() => {
+  const host = window.frameElement?.closest('#play-break[open]');
+  if (!host || !host.getClientRects().length || document.hidden) return;
+  const send = status => parent.postMessage('gba:offer-' + status, location.origin);
+  let appeared = false;
+  // Observe only the outer frame. All ad content and actions belong to Monetag.
+  const poll = setInterval(() => {
+    const showing = Array.from(document.querySelectorAll('iframe')).some(f => {
+      const b = f.getBoundingClientRect();
+      const style = getComputedStyle(f);
+      return b.width > 120 && b.height > 70 && b.right > 0 && b.bottom > 0 &&
+        b.left < innerWidth && b.top < innerHeight && style.visibility !== 'hidden' &&
+        style.opacity !== '0';
+    });
+    if (showing && !appeared) { appeared = true; send('visible'); }
+    if (appeared && !showing) { clearInterval(poll); send('finished'); }
+  }, 200);
+  document.addEventListener('error', e => {
+    if (e.target.dataset?.zone === '12548213') send('finished');
+  }, true);
+  (function(s){s.dataset.zone='12548213',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
+})();
+</script>
+</head><body><header>Advertisement</header></body></html>

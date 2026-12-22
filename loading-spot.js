@@ -5,7 +5,7 @@
   function show(host) {
     if (!host?.isConnected || host.classList.contains('hidden') || !host.getClientRects().length ||
         host.querySelector('.loading-spot') || document.hidden) return;
-    if (innerWidth < 320 || innerHeight < 280) return;
+    if (innerWidth < 320 || innerHeight < (innerWidth >= 680 ? 260 : 390)) return;
     const frame = document.createElement('iframe');
     frame.title = 'Advertisement';
     frame.className = 'loading-spot';

@@ -15,7 +15,7 @@
     const lines = ['Monetag script check · Loading a script does not confirm an impression.'];
     for (const [id,name] of Object.entries(labels)) {
       const script = document.querySelector('script[data-zone="'+id+'"],script[src*="?z='+id+'"]');
-      lines.push(name+' '+id+' — '+(results.get(id) || (script ? 'pending' : 'skipped or already used')));
+      lines.push(name+' '+id+' — '+(results.get(id) || (script ? 'pending' : id === '12548213' ? 'scheduled after 15 seconds' : 'skipped or already used')));
     }
     box.textContent = lines.join('\n');
   }
@@ -37,7 +37,8 @@
   }
   const tracker = new MutationObserver(watchScripts);
   tracker.observe(document.documentElement, {childList:true, subtree:true});
-  document.addEventListener('DOMContentLoaded', () => { watchScripts(); tracker.disconnect(); });
+  window.addEventListener('pagehide', () => tracker.disconnect(), {once:true});
+  setTimeout(()=>tracker.disconnect(), 65000);
   document.addEventListener('DOMContentLoaded', () => {
     box = document.createElement('aside');
     box.setAttribute('aria-label','Ad diagnostics');
@@ -98,7 +99,19 @@
 })();
 </script>
 <script>(function(s){s.dataset.zone='12548124',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
-<script>(function(s){s.dataset.zone='12548213',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))</script>
+<script>
+(() => {
+  // Give the smaller In-Page Push banner its own time on screen.
+  const run = () => {
+    if (document.hidden) {
+      document.addEventListener('visibilitychange',run,{once:true});
+      return;
+    }
+    (function(s){s.dataset.zone='12548213',s.src='https://n6wxm.com/vignette.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
+  };
+  setTimeout(run, 15000);
+})();
+</script>
 <script src="https://5gvci.com/act/files/tag.min.js?z=12548107" data-cfasync="false" async></script>
 
   <meta name="theme-color" content="#090e1a">

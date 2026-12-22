@@ -164,11 +164,12 @@ body.touch.cartMounted #eb{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 </style>
 
 
-<link rel="stylesheet" href="loading-spot.css">
+<link rel="stylesheet" href="loading-spot.css?v=2">
+<script async src="play-break.js?v=1"></script>
 </head>
 <body>
 <div id="festivalTitle"></div><button id="festivalSkip">Skip dance</button><div id="lookpad"></div>
-<div id="load"><script async src="loading-spot.js" data-loader="load"></script><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
+<div id="load"><script async src="loading-spot.js?v=2" data-loader="load"></script><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
 <canvas id="mm" width="180" height="180"></canvas>
 <div id="cartPad" role="group" aria-label="Bullock cart controls">
  <div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div>
@@ -8414,8 +8415,23 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setPause(tr
 updQBtns();if(document.body.classList.contains('touch'))setPause(true);
 {const pad=$('lookpad');pad.addEventListener('pointerdown',e=>{camId=e.pointerId;drag=true;lx=e.clientX;ly=e.clientY;try{pad.setPointerCapture(e.pointerId);}catch(_){}});pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});}
 const clock=new THREE.Clock();let faceY=0;const SPEED=8,R=.45;
+function holdForSponsor(){
+ for(const k in keys)keys[k]=false;
+ drag=false;camId=null;wantJump=false;
+ $('stick').resetInput?.();
+ setPause(true);
+ pmEl.classList.remove('show');
+}
+function returnFromSponsor(){
+ clock.getDelta();
+ setPause(false);
+ if(document.hidden||stEl.style.display==='flex')setPause(true);
+}
 function tick(){
  requestAnimationFrame(tick);
+ if(window.playBreak?.(!paused && $('load').style.display==='none' && !pdead &&
+    !festival && !snowHug && !csState && !cs9Intro && !cs9Krishna && !dlg,
+    holdForSponsor,returnFromSponsor))return;
  if(paused){clock.getDelta();if(festival)renderer.render(festivalStage.stage,festivalStage.cam);else renderer.render(scene,camera);return;}
  if(snowHug){updateSnowHug(clock.getDelta());renderer.render(scene,camera);return;}
  if(festival){playFestival(clock.getDelta());return;}
