@@ -1,0 +1,11 @@
+.loading-spot{border:0;position:absolute;display:block;bottom:env(safe-area-inset-bottom,0px);width:min(100%,420px);height:clamp(108px,22dvh,155px);left:50%;transform:translateX(-50%);background:transparent}
+:is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot){padding-bottom:calc(clamp(108px,22dvh,155px) + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#loading-overlay:has(.loading-spot) .lion{width:clamp(0px,calc(75dvh - 170px),min(52vw,300px))}
+@media(min-width:920px) and (min-height:430px){
+  .loading-spot{bottom:18px;left:12px;transform:none;width:min(34vw,408px);height:165px}
+  :is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot){padding-bottom:0}
+}
+@media(max-height:410px){
+  #loading-overlay:has(.loading-spot) .lion{display:none}
+  #loading-overlay:has(.loading-spot) .loader-title{margin:0}
+}

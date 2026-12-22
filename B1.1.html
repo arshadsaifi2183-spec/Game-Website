@@ -163,11 +163,12 @@ body.touch.cartMounted :is(#stick,#jb,#ab){display:none!important}
 body.touch.cartMounted #eb{bottom:calc(90px + env(safe-area-inset-bottom,0px))}
 </style>
 
-<script defer src="cleanup.js"></script>
+
+<link rel="stylesheet" href="loading-spot.css">
 </head>
 <body>
 <div id="festivalTitle"></div><button id="festivalSkip">Skip dance</button><div id="lookpad"></div>
-<div id="load"><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
+<div id="load"><script async src="loading-spot.js" data-loader="load"></script><div>Loading Bheem…</div><div id="pct" style="font-size:14px;opacity:.8"></div></div>
 <canvas id="mm" width="180" height="180"></canvas>
 <div id="cartPad" role="group" aria-label="Bullock cart controls">
  <div><button data-drive="left" aria-label="Steer left">◀</button><button data-drive="right" aria-label="Steer right">▶</button></div>
@@ -3905,6 +3906,7 @@ addEventListener('error', event => {
  const loading = document.getElementById('load');
  if (!loading || loading.style.display === 'none' || !event.message) return;
  const webglUnavailable = /creating WebGL context/i.test(event.message);
+ loading.dataset.failed='true';
  loading.textContent = webglUnavailable
    ? 'This game needs WebGL for 3D graphics. Enable hardware acceleration or open it in another browser.'
    : 'Unable to start the game. ' + event.message;
@@ -4501,8 +4503,9 @@ function clipOf(fbx,name){const c=fbx.animations[0].clone();c.name=name;c.tracks
   actions.idle=mixer.clipAction(clipOf(idle,'idle'));
   actions.run=mixer.clipAction(clipOf(run,'run'));
   play('idle',0);
+  $('load').querySelector('.loading-spot')?.remove();
   $('load').style.display='none';
- }catch(err){console.error(err);$('load').innerHTML='<div>Could not load the character.</div><div style="font-size:13px;opacity:.8">'+err.message+'</div>';}
+ }catch(err){console.error(err);$('load').dataset.failed='true';$('load').innerHTML='<div>Could not load the character.</div><div style="font-size:13px;opacity:.8">'+err.message+'</div>';}
 })();
 // ---------- loop ----------
 // ---------- minimap ----------
