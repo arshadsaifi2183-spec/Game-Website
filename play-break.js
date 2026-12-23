@@ -53,6 +53,9 @@
     bar.append(button);
     dialog.append(frame, bar);
     let timer, held = false, finished = false, ready = false;
+    const report=state=>{
+      if(browsing)window.dispatchEvent(new CustomEvent('gba:vignette-status',{detail:state}));
+    };
     const previous = document.activeElement;
     // The host owns this control, outside the third-party frame. Handle its
     // click before game input or the catalog's OnClick listener can consume it.
@@ -63,7 +66,7 @@
       finish(true);
     }
     const lock = document.pointerLockElement;
-    function finish(gesture = false) {
+    function finish(gesture = false, reason) {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
@@ -71,8 +74,10 @@
       window.removeEventListener('keydown', blockKeys, true);
       window.removeEventListener('click', dismiss, true);
       window.removeEventListener('pagehide',finish);
+      try {frame.contentWindow?.releasePlacement?.();}catch{}
       if (dialog.open) dialog.close();
       dialog.remove();
+      report(reason || (ready?'shown and closed':'no visible ad detected'));
       if (previous?.isConnected && previous !== document.body) previous.focus({preventScroll:true});
       open = false;
       resetClock();
@@ -83,21 +88,25 @@
     }
     function message(e) {
       if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
-      if (e.data === 'gba:offer-visible' && !ready) {
+      const external=e.data==='gba:offer-external';
+      if ((external || e.data==='gba:offer-visible') && !ready) {
+        report('visible');
         ready = true;
         clearTimeout(timer);
         // Some providers leave an empty frame mounted after dismissal.
         timer = setTimeout(finish, 30000);
         if (browsing) {
           window.dispatchEvent(new Event('gba:dismiss-banner'));
+          // Do not put another interactive surface over a native vignette.
+          if(external)return;
           dialog.style.background = '#091a20a8';
           dialog.style.pointerEvents = frame.style.pointerEvents = 'auto';
           bar.style.display = 'flex';
           button.focus({preventScroll:true});
         }
       }
-      if (browsing && e.data === 'gba:offer-loaded')
-        window.dispatchEvent(new Event('gba:vignette-loaded'));
+      if (e.data==='gba:offer-loaded'&&!ready)report('script loaded');
+      if (e.data==='gba:offer-failed')finish(false,'failed or blocked');
       if (e.data === 'gba:offer-finished') finish();
     }
     function blockKeys(e) {
@@ -127,12 +136,15 @@
       document.body.append(dialog);
       if (browsing) dialog.show();
       else {
-        dialog.showModal();
+        // The native frame can be a sibling of this dialog. A modal would
+        // make that sibling inert and prevent the provider's Close action.
+        dialog.show();
         button.focus({preventScroll:true});
       }
       // A blocked, slow or empty ad must never hold the game indefinitely.
       timer = setTimeout(finish, 8000);
-      frame.src = 'game-break.html?v=2';
+      report('requested');
+      frame.src = 'game-break.html?v=3';
     } catch { finish(); }
     return open;
   }

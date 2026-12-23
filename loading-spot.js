@@ -15,28 +15,58 @@
     close.onclick=e=>{e.stopPropagation();remove();};
     const frame = document.createElement('iframe');
     frame.title = 'Advertisement';
-    frame.src = 'loading-banner.html?v=3';
-    function remove(){
+    frame.src = 'loading-banner.html?v=4';
+    let removed=false, deadline=0;
+    const report=state=>{
+      if(browsing)window.dispatchEvent(new CustomEvent('gba:banner-status',{detail:state}));
+    };
+    function expire(){
+      if(deadline && Date.now()>=deadline)remove('closed after 10 seconds');
+    }
+    function remove(reason){
+      if(removed)return;
+      removed=true;
       clearTimeout(timeout);
+      document.removeEventListener('visibilitychange',expire);
+      window.removeEventListener('pageshow',expire);
+      window.removeEventListener('pagehide',remove);
       window.removeEventListener('gba:dismiss-banner',remove);
       observer.disconnect();
       window.removeEventListener('message',onMessage);
+      try {frame.contentWindow?.releasePlacement?.();}catch{}
       spot.remove();
+      report(typeof reason==='string'?reason:deadline?'shown and closed':'dismissed');
     }
     function onMessage(e){
-      if(e.origin!==location.origin || e.source!==frame.contentWindow)return;
-      if(e.data==='gba:banner-loaded'&&browsing)window.dispatchEvent(new Event('gba:banner-loaded'));
-      if(e.data==='gba:banner-visible'){
+      if(e.origin!==location.origin || e.source!==frame.contentWindow || removed)return;
+      if(e.data==='gba:banner-loaded'&&!deadline)report('script loaded');
+      if((e.data==='gba:banner-visible'||e.data==='gba:banner-external')&&!deadline){
         clearTimeout(timeout);
-        spot.classList.remove('waiting');
+        deadline=Date.now()+10000;
+        timeout=setTimeout(()=>remove('closed after 10 seconds'),10000);
+        // A remote placement already has its own input surface and native ×.
+        if(e.data==='gba:banner-visible')spot.classList.remove('waiting');
+        report('visible');
       }
       if(e.data==='gba:banner-finished')remove();
+      if(e.data==='gba:banner-failed')remove('failed or blocked');
     }
-    const timeout=setTimeout(remove,10000);
+    let timeout=setTimeout(()=>remove('no visible ad detected'),10000);
+    document.addEventListener('visibilitychange',expire);
+    window.addEventListener('pageshow',expire);
+    window.addEventListener('pagehide',remove);
     const observer=new MutationObserver(()=>{if(!spot.isConnected)remove();});
     if(!browsing)observer.observe(document.body,{childList:true,subtree:true});
     window.addEventListener('message',onMessage);
-    if(browsing)window.addEventListener('gba:dismiss-banner',remove,{once:true});
+    if(browsing){
+      window.addEventListener('gba:dismiss-banner',remove,{once:true});
+      // Do not leave a page notification over a newly launched game.
+      const launchObserver=new MutationObserver(()=>{
+        if(document.querySelector('#sheru-player,#fullscreen-player'))remove();
+        if(removed)launchObserver.disconnect();
+      });
+      launchObserver.observe(document.body,{childList:true});
+    }
     frame.onerror=remove;
     spot.append(close,frame);
     host.append(spot);

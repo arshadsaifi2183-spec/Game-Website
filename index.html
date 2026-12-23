@@ -9,8 +9,8 @@
   if (new URLSearchParams(location.search).get('adcheck') !== '1') return;
   const labels = {'12548100':'OnClick','12548124':'In-Page Push','12548107':'Push','12548213':'Vignette'};
   const results = new Map();
-  window.addEventListener('gba:banner-loaded',()=>{results.set('12548124','loaded');report();});
-  window.addEventListener('gba:vignette-loaded',()=>{results.set('12548213','loaded');report();});
+  window.addEventListener('gba:banner-status',e=>{results.set('12548124',e.detail);report();});
+  window.addEventListener('gba:vignette-status',e=>{results.set('12548213',e.detail);report();});
   let box;
   function report() {
     if (!box) return;
@@ -107,8 +107,8 @@
 })();
 </script>
 <link rel="stylesheet" href="loading-spot.css?v=3">
-<script defer src="loading-spot.js?v=3" data-browsing></script>
-<script defer src="play-break.js?v=2" data-browsing></script>
+<script defer src="loading-spot.js?v=4" data-browsing></script>
+<script defer src="play-break.js?v=3" data-browsing></script>
 <script src="https://5gvci.com/act/files/tag.min.js?z=12548107" data-cfasync="false" async></script>
 
   <meta name="theme-color" content="#090e1a">
