@@ -49,9 +49,19 @@ window.watchPlacement = function(kind, zone) {
           el.dataset.gbaBanner='true';
           const loading = !window.frameElement?.closest('.page-spot');
           const set=(k,v)=>el.style.setProperty(k,v,'important');
-          set('max-width','100vw');
-          set('top','auto');
-          set('bottom','max(8px,env(safe-area-inset-bottom))');
+          // Preserve the provider's own width limit. Choose the position
+          // just once so the ad never jumps under a tap during scrolling.
+          const controls = root.querySelectorAll('.card-pill,.play-circle,.play-button,.launch-tools a,nav a');
+          let bottomHits=0, topHits=0;
+          if(!loading)for(const control of controls){
+            const r=control.getBoundingClientRect();
+            if(!r.width || r.right<win.innerWidth-b.width || r.top>win.innerHeight)continue;
+            if(r.bottom>win.innerHeight-b.height-16)bottomHits++;
+            if(r.bottom>56 && r.top<72+b.height)topHits++;
+          }
+          const useTop=bottomHits>topHits && win.innerHeight>b.height+96;
+          set('top',useTop?'calc(64px + env(safe-area-inset-top,0px))':'auto');
+          set('bottom',useTop?'auto':'max(8px,env(safe-area-inset-bottom))');
           set('left',loading?'env(safe-area-inset-left,0px)':'auto');
           set('right',loading?'auto':'env(safe-area-inset-right,0px)');
         }
