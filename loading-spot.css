@@ -1,14 +1,14 @@
 /* Reserve an independent dismiss row outside the banner frame. */
 .loading-spot{border:0;position:absolute;display:block;bottom:env(safe-area-inset-bottom,0px);width:min(100%,464px);height:min(270px,100dvh);left:50%;transform:translateX(-50%);background:transparent;pointer-events:auto}
-:is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot){padding-bottom:calc(270px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
-#loading-overlay:has(.loading-spot) .lion{width:clamp(0px,calc(100dvh - 458px),min(52vw,300px))}
-@media(max-height:480px){#loading-overlay:has(.loading-spot) .lion{display:none}#loading-overlay:has(.loading-spot) .loader-title{margin:0}}
+:is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot:not(.waiting),.loading-spot.externally-rendered){padding-bottom:calc(270px + env(safe-area-inset-bottom,0px));box-sizing:border-box}
+#loading-overlay:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .lion{width:clamp(0px,calc(100dvh - 458px),min(52vw,300px))}
+@media(max-height:480px){#loading-overlay:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .lion{display:none}#loading-overlay:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .loader-title{margin:0}}
 @media(min-width:680px) and (orientation:landscape), (min-width:980px){
   .loading-spot{left:env(safe-area-inset-left,0px);bottom:max(8px,env(safe-area-inset-bottom,0px));width:min(50%,464px);transform:none}
-  :is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot){padding:0 0 0 min(50%,464px)}
-  #loading-overlay:has(.loading-spot) .lion{width:min(35vw,42dvh,300px)}
-  #sheru-respawn:has(.loading-spot) .break-track{width:min(40vw,360px)}
-  #loading-overlay:has(.loading-spot) .progress-track{width:min(38vw,220px)}
+  :is(#loading-overlay,#load,#sheru-respawn):has(.loading-spot:not(.waiting),.loading-spot.externally-rendered){padding:0 0 0 min(50%,464px)}
+  #loading-overlay:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .lion{width:min(35vw,42dvh,300px)}
+  #sheru-respawn:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .break-track{width:min(40vw,360px)}
+  #loading-overlay:has(.loading-spot:not(.waiting),.loading-spot.externally-rendered) .progress-track{width:min(38vw,220px)}
 }
 
 .loading-spot>iframe{display:block;width:100%;height:calc(100% - 44px);background:transparent;border:0;pointer-events:auto}
@@ -17,3 +17,8 @@
 .loading-spot.page-spot{position:fixed;left:auto;right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);transform:none;width:min(100%,464px);height:244px;z-index:2147483645;pointer-events:none}
 .loading-spot.waiting,.loading-spot.waiting>iframe{pointer-events:none}
 .loading-spot.waiting>button{visibility:hidden}
+
+/* The timer is outside the creative and never intercepts a touch. */
+.loading-spot:not(.waiting)::after{content:"";pointer-events:none;position:absolute;left:0;right:0;bottom:0;height:3px;transform-origin:left;background:#bade6f;animation:banner-life 10s linear forwards}
+@keyframes banner-life{to{transform:scaleX(0)}}
+@media(prefers-reduced-motion:reduce){.loading-spot:not(.waiting)::after{display:none}}

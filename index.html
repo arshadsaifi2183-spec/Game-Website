@@ -7,17 +7,19 @@
 <script>
 (() => {
   if (new URLSearchParams(location.search).get('adcheck') !== '1') return;
-  const labels = {'12548100':'OnClick','12548124':'In-Page Push','12548107':'Push','12548213':'Vignette'};
+  const labels = {'12548100':'OnClick','12548124':'On-page banner','12548213':'Vignette'};
   const results = new Map();
   window.addEventListener('gba:banner-status',e=>{results.set('12548124',e.detail);report();});
   window.addEventListener('gba:vignette-status',e=>{results.set('12548213',e.detail);report();});
+  let pushState='off';
+  window.addEventListener('gba:retired',e=>{pushState=e.detail;report();});
   let box;
   function report() {
     if (!box) return;
-    const lines = ['Monetag script check · Loading a script does not confirm an impression.'];
+    const lines = ['Monetag placement check · Display does not confirm an impression.', 'Device notifications — '+pushState];
     for (const [id,name] of Object.entries(labels)) {
       const script = document.querySelector('script[data-zone="'+id+'"],script[src*="?z='+id+'"]');
-      lines.push(name+' '+id+' — '+(results.get(id) || (script ? 'pending' : id === '12548213' ? 'scheduled after 15 seconds' : 'skipped or already used')));
+      lines.push(name+' '+id+' — '+(results.get(id) || (script ? 'pending' : id === '12548213' ? 'scheduled after 15 active seconds' : 'skipped or already used')));
     }
     box.textContent = lines.join('\n');
   }
@@ -106,10 +108,10 @@
   (function(s){s.dataset.zone='12548100',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
 })();
 </script>
-<link rel="stylesheet" href="loading-spot.css?v=3">
-<script defer src="loading-spot.js?v=4" data-browsing></script>
-<script defer src="play-break.js?v=3" data-browsing></script>
-<script src="https://5gvci.com/act/files/tag.min.js?z=12548107" data-cfasync="false" async></script>
+<link rel="stylesheet" href="loading-spot.css?v=4">
+<script defer src="loading-spot.js?v=5" data-browsing></script>
+<script defer src="play-break.js?v=4" data-browsing></script>
+<script defer src="retire-push.js?v=1"></script>
 
   <meta name="theme-color" content="#090e1a">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23090e1a%27/%3E%3Ctext x=%2732%27 y=%2747%27 text-anchor=%27middle%27 font-size=%2741%27%3E%F0%9F%8E%AE%3C/text%3E%3C/svg%3E">

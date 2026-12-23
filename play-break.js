@@ -10,15 +10,49 @@
 
   // The game loop supplies its real playing state. Never catch up for a
   // suspended tab, a loading screen, menus or a previous ad break.
+  const lastOfferKey='gba.lastVignetteShown';
+  function status(detail) {
+    if(browsing)window.dispatchEvent(new CustomEvent('gba:vignette-status',{detail}));
+  }
   if (browsing) {
-    const run = () => {
-      if (document.hidden) {
-        document.addEventListener('visibilitychange',run,{once:true});
+    // Count foreground time only. Leave a clear interval after any late
+    // banner and avoid presenting a new overlay as someone presses a link.
+    let remaining=15000, started=null, timer, gapUntil=0, shown=false;
+    function schedule(){
+      clearTimeout(timer);
+      const now=performance.now();
+      if(started!==null)remaining=Math.max(0,remaining-(now-started));
+      started=null;
+      if(shown||document.hidden)return;
+      try {
+        const since=Date.now()-Number(sessionStorage.getItem(lastOfferKey));
+        if(since>=0 && since<interval){status('paused · recent vignette');return;}
+      } catch {}
+      started=now;
+      const delay=Math.max(remaining,gapUntil-now);
+      if(delay>0){timer=setTimeout(schedule,Math.ceil(delay));return;}
+      if(document.querySelector('.loading-spot')){
+        timer=setTimeout(schedule,500);
         return;
       }
+      if(document.querySelector('#sheru-player,#fullscreen-player,dialog[open]') || navigator.onLine===false){
+        status('skipped · player, dialog or offline');
+        return;
+      }
+      shown=true;
       showOffer();
-    };
-    setTimeout(run,15000);
+    }
+    function leaveGap(ms){
+      if(shown)return;
+      gapUntil=Math.max(gapUntil,performance.now()+ms);
+      schedule();
+    }
+    window.addEventListener('gba:banner-ended',()=>leaveGap(5000));
+    window.addEventListener('pointerdown',()=>leaveGap(1300),{passive:true});
+    document.addEventListener('visibilitychange',schedule);
+    window.addEventListener('pagehide',()=>{clearTimeout(timer);started=null;});
+    window.addEventListener('pageshow',e=>{if(e.persisted)schedule();});
+    schedule();
     return;
   }
   window.playBreak = (playing, pause, resume) => {
@@ -45,17 +79,23 @@
     const bar = document.createElement('div');
     bar.style.cssText = 'flex:none;display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#071b22;font:600 14px system-ui;color:white;pointer-events:auto';
     bar.textContent = browsing ? 'Advertisement' : 'Game paused';
+    bar.style.lineHeight='1.2';
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = browsing ? '✕  Close ad' : '✕  Close ad & resume';
     button.id = 'close-play-break';
+    button.setAttribute('aria-label',browsing?'Close advertisement':'Close advertisement and resume game');
     button.style.cssText = 'position:static;min-width:0;min-height:46px;display:block;opacity:1;visibility:visible;transform:none;padding:9px 18px;background:#dafb98;color:#07242a;border:0;border-radius:24px;font:750 15px system-ui;cursor:pointer;touch-action:manipulation;pointer-events:auto';
     bar.append(button);
     dialog.append(frame, bar);
+    if(!browsing){
+      // A small, independent resume button remains immediately available.
+      bar.style.paddingInline='max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))';
+      button.style.flexShrink='0';
+      button.style.paddingInline='12px';
+    }
     let timer, held = false, finished = false, ready = false;
-    const report=state=>{
-      if(browsing)window.dispatchEvent(new CustomEvent('gba:vignette-status',{detail:state}));
-    };
+    const report=status;
     const previous = document.activeElement;
     // The host owns this control, outside the third-party frame. Handle its
     // click before game input or the catalog's OnClick listener can consume it.
@@ -78,7 +118,7 @@
       if (dialog.open) dialog.close();
       dialog.remove();
       report(reason || (ready?'shown and closed':'no visible ad detected'));
-      if (previous?.isConnected && previous !== document.body) previous.focus({preventScroll:true});
+      if ((!browsing || ready) && previous?.isConnected && previous !== document.body) previous.focus({preventScroll:true});
       open = false;
       resetClock();
       if (held) resume();
@@ -92,6 +132,7 @@
       if ((external || e.data==='gba:offer-visible') && !ready) {
         report('visible');
         ready = true;
+        try {sessionStorage.setItem(lastOfferKey,String(Date.now()));} catch {}
         clearTimeout(timer);
         // Some providers leave an empty frame mounted after dismissal.
         timer = setTimeout(finish, 30000);
@@ -134,7 +175,8 @@
       window.addEventListener('keydown', blockKeys, true);
       window.addEventListener('message', message);
       document.body.append(dialog);
-      if (browsing) dialog.show();
+      // Setting open directly keeps focus on the page while waiting for fill.
+      if (browsing) dialog.setAttribute('open','');
       else {
         // The native frame can be a sibling of this dialog. A modal would
         // make that sibling inert and prevent the provider's Close action.
@@ -142,9 +184,9 @@
         button.focus({preventScroll:true});
       }
       // A blocked, slow or empty ad must never hold the game indefinitely.
-      timer = setTimeout(finish, 8000);
+      timer = setTimeout(finish, browsing ? 8000 : 5000);
       report('requested');
-      frame.src = 'game-break.html?v=3';
+      frame.src = 'game-break.html?v=4';
     } catch { finish(); }
     return open;
   }

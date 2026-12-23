@@ -43,6 +43,18 @@ window.watchPlacement = function(kind, zone) {
         const full = b.width>=win.innerWidth*.85 && b.height>=win.innerHeight*.85;
         if (banner ? full || b.height<28 || b.height>360 || b.width<80 : !full) continue;
         owned.add(el);
+        // Move only the outer banner frame. Leave provider content and
+        // native controls intact. Keep the header, game nav and close row clear.
+        if(banner){
+          el.dataset.gbaBanner='true';
+          const loading = !window.frameElement?.closest('.page-spot');
+          const set=(k,v)=>el.style.setProperty(k,v,'important');
+          set('max-width','100vw');
+          set('top','auto');
+          set('bottom','max(8px,env(safe-area-inset-bottom))');
+          set('left',loading?'env(safe-area-inset-left,0px)':'auto');
+          set('right',loading?'auto':'env(safe-area-inset-right,0px)');
+        }
         // A fullscreen player is in the top layer. Promote the existing
         // frame there without moving it, which would reload its document.
         if (root.ownerDocument.fullscreenElement && el.showPopover && !el.hasAttribute('popover')) {
