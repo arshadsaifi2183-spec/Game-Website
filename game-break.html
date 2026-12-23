@@ -13,19 +13,37 @@ header{text-align:center;padding:12px 0;letter-spacing:.04em}
   const host = window.frameElement?.closest('#play-break[open]');
   if (!host || !host.getClientRects().length || document.hidden) return;
   const send = status => parent.postMessage('gba:offer-' + status, location.origin);
-  let appeared = false;
-  // Observe only the outer frame. All ad content and actions belong to Monetag.
-  const poll = setInterval(() => {
-    const showing = Array.from(document.querySelectorAll('iframe')).some(f => {
-      const b = f.getBoundingClientRect();
-      const style = getComputedStyle(f);
-      return b.width > 120 && b.height > 70 && b.right > 0 && b.bottom > 0 &&
-        b.left < innerWidth && b.top < innerHeight && style.visibility !== 'hidden' &&
-        style.opacity !== '0';
-    });
-    if (showing && !appeared) { appeared = true; send('visible'); }
-    if (appeared && !showing) { clearInterval(poll); send('finished'); }
-  }, 200);
+  let hadFrames=false,appeared=false, emptySince=0;
+  // Watch the outside of the placement only. A close may remove the frame,
+  // collapse a wrapper, move it off screen, or leave it transparent.
+  function visible(f) {
+    const b=f.getBoundingClientRect();
+    if (Math.min(b.right,innerWidth)-Math.max(b.left,0)<110 ||
+        Math.min(b.bottom,innerHeight)-Math.max(b.top,0)<60) return false;
+    for(let el=f;el;el=el.parentElement){
+      const st=getComputedStyle(el);
+      if(el.hidden || el.inert || el.getAttribute('aria-hidden')==='true' ||
+         st.display==='none'||st.visibility==='hidden'||Number(st.opacity)<.02)return false;
+    }
+    return getComputedStyle(f).pointerEvents!=='none';
+  }
+  const poll=setInterval(()=>{
+    const frames=document.querySelectorAll('iframe');
+    if(frames.length)hadFrames=true;
+    const candidates=hadFrames?frames:document.querySelectorAll('dialog[open],[role="dialog"],body > :not(header,script,style,link)');
+    const showing=Array.from(candidates).some(visible);
+    if(showing){
+      emptySince=0;
+      if(!appeared){appeared=true;send('visible');}
+    }else if(appeared){
+      if(!emptySince)emptySince=performance.now();
+      if(performance.now()-emptySince>220){clearInterval(poll);send('finished');}
+    }
+  },150);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')send('finished');},true);
+  document.addEventListener('load',e=>{
+    if(e.target.dataset?.zone==='12548213')send('loaded');
+  },true);
   document.addEventListener('error', e => {
     if (e.target.dataset?.zone === '12548213') send('finished');
   }, true);

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   if (!/^https?:$/.test(location.protocol) || !window.HTMLDialogElement) return;
+  const browsing = document.currentScript?.hasAttribute('data-browsing');
   const interval = 180000;
   let elapsed = 0, last = null, open = false;
   const resetClock = () => { last = null; };
@@ -9,6 +10,17 @@
 
   // The game loop supplies its real playing state. Never catch up for a
   // suspended tab, a loading screen, menus or a previous ad break.
+  if (browsing) {
+    const run = () => {
+      if (document.hidden) {
+        document.addEventListener('visibilitychange',run,{once:true});
+        return;
+      }
+      showOffer();
+    };
+    setTimeout(run,15000);
+    return;
+  }
   window.playBreak = (playing, pause, resume) => {
     if (!playing || open || document.hidden) { resetClock(); return false; }
     const now = performance.now();
@@ -17,10 +29,14 @@
     if (elapsed < interval) return false;
     elapsed = 0;
     resetClock();
-    if (navigator.onLine === false || document.querySelector('dialog[open]')) return false;
+    return showOffer(pause,resume);
+  };
+
+  function showOffer(pause,resume) {
+    if (open || navigator.onLine === false || document.querySelector('dialog[open]')) return false;
     open = true;
     const dialog = document.createElement('dialog');
-    dialog.setAttribute('aria-label', 'Game paused for an advertisement');
+    dialog.setAttribute('aria-label', browsing ? 'Advertisement' : 'Game paused for an advertisement');
     dialog.id = 'play-break';
     dialog.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#091a20db;color:#fff;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;z-index:2147483647;pointer-events:auto;touch-action:manipulation';
     const frame = document.createElement('iframe');
@@ -28,14 +44,24 @@
     frame.style.cssText = 'position:static;display:block;flex:1 1 auto;width:100%;height:0;min-height:0;border:0;pointer-events:auto;background:transparent';
     const bar = document.createElement('div');
     bar.style.cssText = 'flex:none;display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#071b22;font:600 14px system-ui;color:white;pointer-events:auto';
-    bar.textContent = 'Game paused';
+    bar.textContent = browsing ? 'Advertisement' : 'Game paused';
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = 'Resume game';
-    button.style.cssText = 'position:static;min-width:0;min-height:44px;padding:9px 18px;background:#dafb98;color:#07242a;border:0;border-radius:24px;font:750 15px system-ui;cursor:pointer;touch-action:manipulation;pointer-events:auto';
+    button.textContent = browsing ? '✕  Close ad' : '✕  Close ad & resume';
+    button.id = 'close-play-break';
+    button.style.cssText = 'position:static;min-width:0;min-height:46px;display:block;opacity:1;visibility:visible;transform:none;padding:9px 18px;background:#dafb98;color:#07242a;border:0;border-radius:24px;font:750 15px system-ui;cursor:pointer;touch-action:manipulation;pointer-events:auto';
     bar.append(button);
     dialog.append(frame, bar);
-    let timer, held = false, finished = false;
+    let timer, held = false, finished = false, ready = false;
+    const previous = document.activeElement;
+    // The host owns this control, outside the third-party frame. Handle its
+    // click before game input or the catalog's OnClick listener can consume it.
+    function dismiss(e) {
+      if (e.target !== button) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      finish(true);
+    }
     const lock = document.pointerLockElement;
     function finish(gesture = false) {
       if (finished) return;
@@ -43,39 +69,71 @@
       clearTimeout(timer);
       window.removeEventListener('message', message);
       window.removeEventListener('keydown', blockKeys, true);
+      window.removeEventListener('click', dismiss, true);
+      window.removeEventListener('pagehide',finish);
+      if (dialog.open) dialog.close();
       dialog.remove();
+      if (previous?.isConnected && previous !== document.body) previous.focus({preventScroll:true});
       open = false;
       resetClock();
       if (held) resume();
-      if (gesture && lock?.isConnected && !document.pointerLockElement) {
+      if (gesture === true && lock?.isConnected && !document.pointerLockElement) {
         try { lock.requestPointerLock()?.catch(()=>{}); } catch {}
       }
     }
     function message(e) {
       if (e.source !== frame.contentWindow || e.origin !== location.origin) return;
-      if (e.data === 'gba:offer-visible') clearTimeout(timer);
+      if (e.data === 'gba:offer-visible' && !ready) {
+        ready = true;
+        clearTimeout(timer);
+        // Some providers leave an empty frame mounted after dismissal.
+        timer = setTimeout(finish, 30000);
+        if (browsing) {
+          window.dispatchEvent(new Event('gba:dismiss-banner'));
+          dialog.style.background = '#091a20a8';
+          dialog.style.pointerEvents = frame.style.pointerEvents = 'auto';
+          bar.style.display = 'flex';
+          button.focus({preventScroll:true});
+        }
+      }
+      if (browsing && e.data === 'gba:offer-loaded')
+        window.dispatchEvent(new Event('gba:vignette-loaded'));
       if (e.data === 'gba:offer-finished') finish();
     }
     function blockKeys(e) {
-      e.stopImmediatePropagation();
+      if (browsing && !ready) return;
+      if (!browsing || e.key === 'Escape') e.stopImmediatePropagation();
       if (e.key === 'Escape') { e.preventDefault(); finish(true); }
     }
-    button.onclick = () => finish(true);
+    button.onclick = dismiss;
+    dialog.onclose = () => finish();
     dialog.oncancel = e => { e.preventDefault(); finish(true); };
     frame.onerror = () => finish();
     try {
-      held = true;
-      pause();
-      if (lock) document.exitPointerLock?.();
+      if (!browsing) {
+        held = true;
+        pause();
+        if (lock) document.exitPointerLock?.();
+      } else {
+        // Pages remain usable during load and on no-fill.
+        dialog.style.background = 'transparent';
+        dialog.style.pointerEvents = frame.style.pointerEvents = 'none';
+        bar.style.display = 'none';
+      }
+      window.addEventListener('pagehide',finish);
+      window.addEventListener('click',dismiss,true);
       window.addEventListener('keydown', blockKeys, true);
       window.addEventListener('message', message);
       document.body.append(dialog);
-      dialog.showModal();
-      button.focus({preventScroll:true});
+      if (browsing) dialog.show();
+      else {
+        dialog.showModal();
+        button.focus({preventScroll:true});
+      }
       // A blocked, slow or empty ad must never hold the game indefinitely.
       timer = setTimeout(finish, 8000);
-      frame.src = 'game-break.html';
+      frame.src = 'game-break.html?v=2';
     } catch { finish(); }
     return open;
-  };
+  }
 })();

@@ -5,8 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>
 (() => {
-  const host = window.frameElement?.closest('#load,#loading-overlay,#sheru-respawn');
+  const host = window.frameElement?.closest('.page-spot,#load,#loading-overlay,#sheru-respawn');
   if (!host || host.classList.contains('hidden') || !host.getClientRects().length) return;
+  const send=status=>parent.postMessage('gba:banner-'+status,location.origin);
+  document.addEventListener('load',e=>{if(e.target.dataset?.zone==='12548124')send('loaded');},true);
+  document.addEventListener('error',e=>{if(e.target.dataset?.zone==='12548124')send('finished');},true);
+  let hadFrames=false,appeared=false,misses=0;
+  const poll=setInterval(()=>{
+    const frames=document.querySelectorAll('iframe');
+    if(frames.length)hadFrames=true;
+    const active=Array.from(hadFrames?frames:document.querySelectorAll('body > :not(script,style,link)')).some(el=>{
+      const b=el.getBoundingClientRect();
+      return b.width>80&&b.height>28&&b.right>0&&b.bottom>0&&b.left<innerWidth&&b.top<innerHeight&&
+        el.checkVisibility?.({opacityProperty:true,visibilityProperty:true})!==false;
+    });
+    if(active){
+      misses=0;
+      if(!appeared){appeared=true;send('visible');}
+    }else if(appeared&&++misses>=3){clearInterval(poll);send('finished');}
+  },250);
   (function(s){s.dataset.zone='12548124',s.src='https://nap5k.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
 })();
 </script>
