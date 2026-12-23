@@ -347,13 +347,14 @@ html, body {
 :root{
  --edge:max(16px,env(safe-area-inset-right));--left:max(16px,env(safe-area-inset-left));
  --low:max(20px,env(safe-area-inset-bottom));--key:clamp(48px,14vmin,66px);
+ --turn:clamp(52px,min(18vmin,19vw),82px);--turn-gap:clamp(9px,3vmin,15px);
  --step:calc(var(--key) + 10px);--stick:clamp(105px,32vmin,150px);
 }
 .mobile-controls{display:none;position:absolute;inset:0;z-index:22;pointer-events:none}
 .mobile-controls.visible{display:block}
 #touch-look-hint,#driverPad,#btn-interact:not(.visible),
 body[data-driving="1"] #joystick-zone,body[data-driving="1"].touch-ui #interact-prompt,
-body[data-driving="1"] #mobile-controls button:not(#wheel):not(#brake):not(#gas) svg,
+body[data-driving="1"] #mobile-controls button:not(.turn-key):not(#brake):not(#gas) svg,
 body[data-vehicle="tank"] #mobile-controls :is(#btn-attack,#btn-run,#btn-fly){display:none}
 #mobile-controls button,body #fireKey,body #pauseKey,.joystick-base{
  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;
@@ -370,8 +371,11 @@ body[data-vehicle="tank"] #mobile-controls :is(#btn-attack,#btn-run,#btn-fly){di
 }
 #mobile-controls button>*{pointer-events:none}
 #mobile-controls button[hidden],body #fireKey[hidden],body #pauseKey[hidden],body #hunt[hidden]{display:none}
-#joystick-zone{position:absolute;left:var(--left);bottom:var(--low);width:var(--stick);height:var(--stick);pointer-events:auto;touch-action:none}
-.joystick-base{width:100%;height:100%;background:#11203532;pointer-events:none}
+/* Only the canvas receives movement touches, so HUD buttons remain tappable. */
+#joystick-zone{position:absolute;inset:0;pointer-events:none}
+.joystick-base{width:var(--stick);height:var(--stick);transform:translate(-50%,-50%);pointer-events:none;visibility:hidden}
+.joystick-base.active{visibility:visible;box-shadow:inset 0 0 0 5px #ffffff0d,0 2px 12px #0003}
+.joystick-ring-marks{position:absolute;inset:12%;border-radius:50%;border:1px dashed #fff5}
 .joystick-knob{width:39%;height:39%;border-radius:50%;background:#ffffff8c;border:1.5px solid white;box-shadow:0 2px 5px #0002;will-change:transform}
 #btn-attack,#btn-run,#btn-fly,#btn-lock,#btn-interact{bottom:var(--low);right:var(--edge)}
 #mobile-controls #btn-attack{width:calc(var(--key) + 8px);height:calc(var(--key) + 8px)}
@@ -380,9 +384,17 @@ body[data-vehicle="tank"] #mobile-controls :is(#btn-attack,#btn-run,#btn-fly){di
 #btn-lock{bottom:calc(var(--low) + var(--step) + 5px);right:calc(var(--edge) + var(--step) + 5px)}
 #btn-interact{right:calc(var(--edge) + 2 * var(--step) + 5px)}
 body[data-driving="1"] #driverPad{display:block}
-#mobile-controls #wheel{left:var(--left);bottom:var(--low);width:var(--stick);height:var(--stick);border:none;background:#0c162145}
-#wheel svg{width:100%;height:100%;transition:transform .19s ease-out;filter:drop-shadow(0 1px 2px #0005)}
-#wheel.active svg{transition:none}
+#mobile-controls .turn-key{
+ bottom:var(--low);width:var(--turn);height:var(--turn);border-radius:30%;
+ border:2px solid #ffffffaa;background:linear-gradient(#22334bcc,#0b182bc9);
+ box-shadow:inset 0 1px #ffffff26,0 3px 8px #0003;opacity:.9;
+}
+#steer-left{left:var(--left)}
+#steer-right{left:calc(var(--left) + var(--turn) + var(--turn-gap))}
+.turn-key svg{width:55%;height:55%;filter:drop-shadow(0 2px 1px #0005)}
+#mobile-controls .turn-key:is(.active,:active){
+ color:#1e2633;background:#ffda88;border-color:#fff1c9;transform:scale(.95)
+}
 #mobile-controls :is(#brake,#gas){bottom:var(--low);right:var(--edge);width:calc(var(--key) * 1.13);height:calc(var(--key) * 1.58);border-radius:18px;gap:7px}
 #mobile-controls #brake{right:calc(var(--edge) + 1.13 * var(--key) + 12px);width:calc(1.32 * var(--key));height:calc(1.27 * var(--key))}
 #mobile-controls #gas.active{background:#196d5599;border-color:#90f9ca;color:white}
@@ -394,16 +406,16 @@ body[data-driving="1"] :is(#btn-fly,#btn-attack,#btn-run,#btn-interact),body #fi
 }
 body[data-driving="1"] #btn-attack{right:calc(var(--edge) + var(--step))}
 body[data-driving="1"] #btn-run{right:calc(var(--edge) + 2 * var(--step))}
-body[data-driving="1"] #btn-interact{right:auto;left:calc(var(--left) + var(--stick) + 12px)}
+body[data-driving="1"] #btn-interact{right:auto;left:calc(var(--left) + 2 * var(--turn) + var(--turn-gap) + 14px)}
 body[data-vehicle="jet"] #btn-fly{right:calc(var(--edge) + 3 * var(--step))}
-body[data-vehicle="tank"] #btn-interact{bottom:var(--low)}
+
 body #fireKey{z-index:23;border-color:#ffe0ae;background:#81382077}
 .touch-ui #interact-prompt{font-size:11px;line-height:1.2;padding:9px 14px;bottom:calc(var(--low) + var(--stick) + 12px);background:#101d2ead;box-shadow:none;backdrop-filter:none;white-space:normal;max-width:65vw}
 .touch-ui #style-toast{top:34%;font-size:11px;max-width:65vw;white-space:normal;text-align:center}
 @media(max-width:520px){
  :root{--left:max(10px,env(safe-area-inset-left));--edge:max(10px,env(safe-area-inset-right));--key:clamp(44px,13.5vw,59px)}
 
- body[data-driving="1"] #btn-interact{left:var(--left);bottom:calc(var(--low) + var(--stick) + 16px)}
+ body[data-driving="1"] #btn-interact{left:var(--left);bottom:calc(var(--low) + var(--turn) + 14px)}
  body[data-vehicle="jet"] #btn-fly{right:var(--edge);bottom:calc(var(--low) + var(--key) * 2.58 + 22px)}
  .touch-ui #interact-prompt{bottom:calc(var(--low) + var(--stick) + 32px)}
 }
@@ -664,11 +676,11 @@ body[data-quality="low"] #speed-blur-overlay{display:none}
     <div class="touch-guide">
       <h3>Touch controls</h3>
       <dl>
-        <dt>Move</dt><dd>Use the left stick. Hold Run to sprint.</dd>
-        <dt>Camera</dt><dd>Drag to look around. Pinch to zoom.</dd>
+        <dt>Move</dt><dd>Touch anywhere on the left half and drag to move. Lift to stop. Hold Run to sprint.</dd>
+        <dt>Camera</dt><dd>Drag on the right to look around. Pinch on the right to zoom.</dd>
         <dt>Fight</dt><dd>Lock a target and tap ATK to strike.</dd>
         <dt>Use</dt><dd>Interact nearby or enter a vehicle. Tap Exit to leave.</dd>
-        <dt>Drive</dt><dd>Slide the wheel left or right. Hold Gas to accelerate.</dd>
+        <dt>Drive</dt><dd>Hold ← or → to steer the car or tank. Hold Gas to accelerate.</dd>
         <dt>Brake</dt><dd>Hold to stop, then keep holding to reverse.</dd>
         <dt>Gold car</dt><dd>Hold Boost with Gas. Tap Fly for jet mode.</dd>
         <dt>Flight</dt><dd>Drag to aim. Hold BOLT for electric shots. Tap Land to descend.</dd>
@@ -717,13 +729,11 @@ body[data-quality="low"] #speed-blur-overlay{display:none}
     <!-- Mobile-Only Touch Controls (Virtual Joystick + ATTACK + LOCK + RUN) -->
     <div id="mobile-controls" class="mobile-controls" aria-label="Mobile Touch Controls">
       <div id="driverPad">
-        <button type="button" id="wheel" aria-label="Steer by dragging left or right">
-          <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor">
-            <circle cx="50" cy="50" r="44" stroke-width="6"/>
-            <path d="M7 43 Q50 34 93 43 L93 49 Q60 48 55 65 L54 94 H46 L45 65 Q40 48 7 49Z" fill="currentColor" stroke="none"/>
-            <circle cx="50" cy="50" r="13" stroke-width="3" fill="#233043"/>
-            <path d="M45 6h10" stroke="#ffd073" stroke-width="7"/>
-          </svg>
+        <button type="button" id="steer-left" class="turn-key" aria-label="Steer left">
+          <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3 2 16l14 13v-8h13V11H16Z"/></svg>
+        </button>
+        <button type="button" id="steer-right" class="turn-key" aria-label="Steer right">
+          <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="m16 3 14 13-14 13v-8H3V11h13Z"/></svg>
         </button>
         <button id="brake" type="button" aria-label="Brake, hold for reverse">
           <svg viewBox="0 0 36 26" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="32" height="20" rx="5"/><path d="M10 8v10m5-10v10m6-10v10m5-10v10"/></svg>
@@ -28391,7 +28401,7 @@ class ThirdPersonController {
   toggleMobileControls() {
     this.mobileControlsVisible = !this.mobileControlsVisible;
     if (!this.mobileControlsVisible) {
-      this._resetJoystick();
+      this.resetControls();
     }
     this._syncMobileVisibility();
   }
@@ -28614,63 +28624,37 @@ class ThirdPersonController {
     );
 
     // Each driving control owns a pointer so throttle, steering and fire work together.
-    for(const id of ['gas','brake','wheel']){
+    for(const id of ['gas','brake','steer-left','steer-right']){
       const el=document.getElementById(id);
-      const steer=e=>{
-        if(id!=='wheel'||this.heldControls.get(id)!==e.pointerId)return;
-        const rect=el.getBoundingClientRect();
-        const x=(e.clientX-rect.left-rect.width*.5)/(.39*rect.width);
-        const turn=Math.sign(x)*THREE.MathUtils.clamp((Math.abs(x)-.07)/.93,0,1);
-        this.drivePad.steer=turn;
-        el.firstElementChild.style.transform='rotate('+(turn*115)+'deg)';
-      };
       el.addEventListener('pointerdown',e=>{
+        if(!this.isDriving || e.button!==0 || this.heldControls.has(id))return;
         e.preventDefault();
-        if(!this.isDriving||this.heldControls.has(id)||e.button!==0)return;
         this.heldControls.set(id,e.pointerId);
         this._safeSetPointerCapture(el,e.pointerId);
         el.classList.add('active');
-        if(id==='wheel')steer(e);else this.drivePad[id]=true;
+        this._syncDrivePad();
       });
-      el.addEventListener('pointermove',steer);
-      const end=e=>{if(this.heldControls.get(id)===e.pointerId)this._releasePedal(id);};
-      for(const name of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(name,end);
+      el.addEventListener('lostpointercapture',e=>{
+        if(this.heldControls.get(id)===e.pointerId)this._releasePedal(id);
+      });
       el.oncontextmenu=e=>e.preventDefault();
     }
-    // 2. Virtual Analog Joystick (Pointer Events — works seamlessly with multi-touch AND mouse testing!)
-    const jZone = this.ui.joystickZone;
-    const jBase = this.ui.joystickBase;
 
-    jZone.addEventListener('pointerdown', (e) => {
-      if (this.joystickPointerId !== null) return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.joystickPointerId = e.pointerId;
-      this._safeSetPointerCapture(jZone, e.pointerId);
-
-      const rect = jBase.getBoundingClientRect();
-      this.joystickCenter.x = rect.left + rect.width / 2;
-      this.joystickCenter.y = rect.top + rect.height / 2;
-      this.joystickMaxRadius = rect.width * 0.36;
-
-      jBase.classList.add('active');
-      this._updateJoystickFromPoint(e.clientX, e.clientY);
+    // Track each finger through the whole drag, even across the screen midpoint.
+    // Window listeners also cover browsers where pointer capture fails.
+    window.addEventListener('pointermove', e=>{
+      if(e.pointerId!==this.joystickPointerId)return;
+      this._updateJoystickFromPoint(e.clientX,e.clientY);
     });
-
-    jZone.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== this.joystickPointerId) return;
-      e.preventDefault();
-      this._updateJoystickFromPoint(e.clientX, e.clientY);
-    });
-
-    const endJoystick = (e) => {
-      if (e.pointerId !== this.joystickPointerId) return;
-      e.preventDefault();
-      this._resetJoystick();
+    const releaseTouch=e=>{
+      if(e.pointerId===this.joystickPointerId)this._resetJoystick();
+      for(const [id,pointer] of this.heldControls){
+        if(pointer===e.pointerId)this._releasePedal(id);
+      }
     };
-    jZone.addEventListener('pointerup', endJoystick);
-    jZone.addEventListener('pointercancel', endJoystick);
-    jZone.addEventListener('lostpointercapture', endJoystick);
+    window.addEventListener('pointerup',releaseTouch,true);
+    window.addEventListener('pointercancel',releaseTouch,true);
+    this.canvas.addEventListener('lostpointercapture',releaseTouch);
 
     // 2b. On-Screen Press-and-Hold RUN Button (works simultaneously with Joystick, WASD, or solo hold!)
     if (this.ui.btnRun) {
@@ -28760,6 +28744,31 @@ class ThirdPersonController {
 
     // 3. Canvas Camera Orbit & Multi-Touch Look / Pinch-Zoom
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (!this.isDriving && e.button===0 &&
+          (e.pointerType==='touch' || e.pointerType==='pen' ||
+           (this.mobileControlsVisible && !this._isFreeLookActive()))) {
+        const rect=this.ui.mobileControls.parentElement.getBoundingClientRect();
+        if (e.clientX < rect.left + rect.width/2) {
+          e.preventDefault();
+          if (this.joystickPointerId!==null) return;
+          if (!this.mobileControlsVisible) {
+            this.mobileControlsVisible=true;
+            this._syncMobileVisibility();
+          }
+          const zone=this.ui.joystickZone.getBoundingClientRect();
+          const base=this.ui.joystickBase;
+          this.joystickPointerId=e.pointerId;
+          this.joystickCenter.x=e.clientX;
+          this.joystickCenter.y=e.clientY;
+          base.style.left=(e.clientX-zone.left)+'px';
+          base.style.top=(e.clientY-zone.top)+'px';
+          base.classList.add('active');
+          this.joystickMaxRadius=Math.max(1,base.getBoundingClientRect().width*.32);
+          this._updateJoystickFromPoint(e.clientX,e.clientY);
+          this._safeSetPointerCapture(this.canvas,e.pointerId);
+          return;
+        }
+      }
       if (this._isFreeLookActive()) return;
 
       if (e.pointerType === 'mouse') {
@@ -28919,17 +28928,21 @@ class ThirdPersonController {
     }
   }
 
+  _syncDrivePad(){
+    const held=this.heldControls;
+    // The car converts screen-right input into negative steering yaw.
+    this.drivePad.steer=Number(held.has('steer-right'))-Number(held.has('steer-left'));
+    this.drivePad.gas=held.has('gas');
+    this.drivePad.brake=held.has('brake');
+    if(!this.drivePad.brake)this.drivePad.stopped=0;
+  }
   _releasePedal(id){
     const el=document.getElementById(id);
     const pointer=this.heldControls.get(id);
     this.heldControls.delete(id);
     el.classList.remove('active');
-    if(id==='wheel'){
-      this.drivePad.steer=0;
-      el.firstElementChild.style.transform='';
-    }else this.drivePad[id]=false;
-    if(id==='brake')this.drivePad.stopped=0;
-    if(pointer!=null&&el.hasPointerCapture(pointer))el.releasePointerCapture(pointer);
+    this._syncDrivePad();
+    if(pointer!=null && el.hasPointerCapture?.(pointer))el.releasePointerCapture(pointer);
   }
   resetControls(){
     for(const id of this.heldControls.keys())this._releasePedal(id);
@@ -28959,7 +28972,9 @@ class ThirdPersonController {
   }
 
   _resetJoystick() {
+    const pointer=this.joystickPointerId;
     this.joystickPointerId = null;
+    if(pointer!=null && this.canvas.hasPointerCapture?.(pointer))this.canvas.releasePointerCapture(pointer);
     this.joystickInput.x = 0;
     this.joystickInput.y = 0;
     if (this.ui.joystickKnob) {
