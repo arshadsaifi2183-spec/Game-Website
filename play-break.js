@@ -98,7 +98,7 @@
     const report=status;
     const previous = document.activeElement;
     // The host owns this control, outside the third-party frame. Handle its
-    // click before game input or the catalog's OnClick listener can consume it.
+    // click before game input can consume it.
     function dismiss(e) {
       if (e.target !== button) return;
       e.preventDefault();

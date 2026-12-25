@@ -7,7 +7,7 @@
 <script>
 (() => {
   if (new URLSearchParams(location.search).get('adcheck') !== '1') return;
-  const labels = {'12548100':'OnClick','12548124':'On-page banner','12548213':'Vignette'};
+  const labels = {'12548124':'On-page banner','12548213':'Vignette'};
   const results = new Map();
   window.addEventListener('gba:banner-status',e=>{results.set('12548124',e.detail);report();});
   window.addEventListener('gba:vignette-status',e=>{results.set('12548213',e.detail);report();});
@@ -52,62 +52,6 @@
   });
 })();
 </script>
-<script>
-(() => {
-  'use strict';
-  const key = 'gba.firstCard.12548100';
-  let used = true;
-  try { used = sessionStorage.getItem(key) === '1'; } catch {}
-  const armed = !used && /^https?:$/.test(location.protocol);
-  let pending;
-  const hideNote = () => document.querySelector('.sponsor-note')?.remove();
-  if (!armed) document.addEventListener('DOMContentLoaded', hideNote);
-  window.addEventListener('pagehide', () => clearTimeout(pending));
-  window.addEventListener('pageshow', () => { if (used) hideNote(); });
-
-  // Keep the original links in the main document. Never wait for an ad
-  // before following one. If a later listener cancels the default action,
-  // recover the original destination after that event finishes.
-  const primaryCard = e => e.isTrusted && !e.metaKey && !e.ctrlKey &&
-    !e.shiftKey && !e.altKey && !(e.button > 0) &&
-    e.target.closest?.('#games a.catalog-card[href]');
-  function guard(e) {
-    // Keep the host's dismiss controls independent of all OnClick listeners.
-    if(e.target.closest?.('#close-play-break,.loading-spot > button')){
-      e.stopImmediatePropagation();
-      if(e.type==='click')e.target.closest('button').onclick?.(e);
-      return;
-    }
-    const link = primaryCard(e);
-    const eligible = armed && !used && link;
-    if (e.type === 'click' && link) {
-      const destination = link.href;
-      if (new URL(destination).origin !== location.origin) return;
-      clearTimeout(pending);
-      pending = setTimeout(() => {
-        if (e.defaultPrevented || link.href !== destination || !link.isConnected)
-          location.assign(destination);
-      }, 0);
-      if (eligible) {
-        used = true;
-        try { sessionStorage.setItem(key, '1'); } catch {}
-      }
-    }
-    // OnClick listens across the document. Keep native navigation outside
-    // the catalog independent, and leave third-party UI controls alone.
-    if (armed && !eligible && (e.target === document.body || e.target === document.documentElement ||
-      e.target.closest?.('body > .hero,body > #main,body > footer,body > .skip'))) {
-      e.stopImmediatePropagation();
-    }
-  }
-  window.addEventListener('click', guard, {capture:true});
-  for (const type of ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend']) {
-    window.addEventListener(type, guard, {capture:true, passive:true});
-  }
-  if (!armed) return;
-  (function(s){s.dataset.zone='12548100',s.src='https://al5sm.com/tag.min.js'})([document.documentElement, document.body].filter(Boolean).pop().appendChild(document.createElement('script')))
-})();
-</script>
 <link rel="stylesheet" href="loading-spot.css?v=4">
 <script defer src="loading-spot.js?v=5" data-browsing></script>
 <script defer src="play-break.js?v=4" data-browsing></script>
@@ -121,7 +65,7 @@
 <link rel="canonical" href="https://gamesbyarsh.alertcreek8192.chatgpt.site/">
 
 </head>
-<body class="catalog-page"><a class="skip" href="#main">Skip to content</a><section class="hero"><a class="follow" href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">＋ Follow Games BY ARSH</a><div class="hero-inner"><p class="little-label">SMALL STUDIO. BIG IDEAS.</p><h1 class="wordmark" aria-label="Games BY ARSH"><span class="red-word"><span class="snow-g">G<span class="cap" aria-hidden="true"></span><span class="nose" aria-hidden="true"></span><span class="scarf" aria-hidden="true"></span></span>AMES</span> <span class="white-word">BY ARSH</span></h1><p class="tagline">Play all Games here</p><nav class="mini-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#games">Games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span></div></section><main id="main" class="catalog container"><nav class="creator-links" aria-label="Creator links"><a href="about.html">♙ Games BY ARSH</a><a href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">▶︎ YouTube</a><span>Made by Arsh. Played by you.</span></nav><p class="sponsor-note" style="font-size:13px;line-height:1.4;margin:0 0 16px;color:#476b69">The first game you select may open a sponsored tab.</p><section id="games" aria-label="Games collection"><div class="game-grid">
+<body class="catalog-page"><a class="skip" href="#main">Skip to content</a><section class="hero"><a class="follow" href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">＋ Follow Games BY ARSH</a><div class="hero-inner"><p class="little-label">SMALL STUDIO. BIG IDEAS.</p><h1 class="wordmark" aria-label="Games BY ARSH"><span class="red-word"><span class="snow-g">G<span class="cap" aria-hidden="true"></span><span class="nose" aria-hidden="true"></span><span class="scarf" aria-hidden="true"></span></span>AMES</span> <span class="white-word">BY ARSH</span></h1><p class="tagline">Play all Games here</p><nav class="mini-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#games">Games</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><span class="hero-star star-one" aria-hidden="true">✦</span><span class="hero-star star-two" aria-hidden="true">✧</span></div></section><main id="main" class="catalog container"><nav class="creator-links" aria-label="Creator links"><a href="about.html">♙ Games BY ARSH</a><a href="https://www.youtube.com/@Gamesbyarsh" target="_blank" rel="noopener noreferrer">▶︎ YouTube</a><span>Made by Arsh. Played by you.</span></nav><section id="games" aria-label="Games collection"><div class="game-grid">
 <a class="catalog-card" href="sheru-bhai.html"><div class="card-art"><img src="sheru-jack-pursuit.webp" alt="Sheru Bhai and Jack beside a golden sports car" width="1254" height="1254" fetchpriority="high" style="object-position:center 35%"><span class="card-pill">PLAY NOW</span><span class="play-circle" aria-hidden="true">▶︎</span></div><h2>Sheru Bhai — Jack’s Pursuit</h2><p>Race through the city in a gold supercar, take to the skies and face Jack.</p><p class="genre">Action · Driving</p><span class="platform">▣ Browser game <span aria-hidden="true">↗</span></span></a>
 <a class="catalog-card" href="chhota-bheem.html"><div class="card-art" style="background:#ffdf6b"><img src="bheem-logo.png" alt="Chhota Bheem fighting a demon with a golden banana sword" style="object-fit:contain;object-position:center"><span class="card-pill">PLAY NOW</span><span class="play-circle" aria-hidden="true">▶︎</span></div><h2>Chhota Bheem Sasta wala</h2><p>Explore the village, ride a bullock cart, and battle your way through nine missions.</p><p class="genre">Action · Adventure</p><span class="platform">▣ Browser game <span aria-hidden="true">↗</span></span></a>
 <a class="catalog-card" href="tatya-vichhu.html"><div class="card-art"><img src="tatya-vichhu-horror.webp" alt="Tatya Vichhu reaching out in a haunted forest" width="1920" height="1080"><span class="card-pill">PLAY NOW</span><span class="play-circle" aria-hidden="true">▶︎</span></div><h2>Tatya Vichhu Horror</h2><p>A cursed doll. A haunted forest. Find the supplies, burn the doll, and survive the spirit.</p><p class="genre">Horror · Survival</p><span class="platform">▣ Browser game <span aria-hidden="true">↗</span></span></a>
